@@ -1,0 +1,15 @@
+[Unit]
+Description=VERAI Premium FastAPI Service
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/verai
+EnvironmentFile=/var/www/verai/.env
+ExecStart=/var/www/verai/venv/bin/gunicorn -k uvicorn.workers.UvicornWorker -w 2 -b 127.0.0.1:8001 main:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

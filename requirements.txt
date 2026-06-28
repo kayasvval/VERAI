@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+gunicorn
+sqlalchemy
+openai
+python-dotenv
+jinja2
+python-multipart
+passlib[bcrypt]
+python-jose[cryptography]
+aiofiles

@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VERAI | Premium AI Stylist</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#4f46e5">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top right, #1a1a2e, #16213e);
+            color: #e1e1e1;
+            min-height: 100vh;
+        }
+        .outfit-font { font-family: 'Outfit', sans-serif; }
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-premium {
+            background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+            transition: all 0.3s ease;
+        }
+        .btn-premium:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.5);
+        }
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden">
+        <div class="glass p-8 rounded-3xl w-full max-w-md mx-4">
+            <h2 id="authTitle" class="outfit-font text-3xl font-bold mb-6 text-center text-white">Giriş Yap</h2>
+            <div class="space-y-4">
+                <input type="email" id="loginEmail" placeholder="Email" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl focus:outline-none focus:border-indigo-500">
+                <input type="password" id="loginPass" placeholder="Şifre" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl focus:outline-none focus:border-indigo-500">
+                <button id="authBtn" onclick="handleAuth()" class="w-full btn-premium p-3 rounded-xl font-semibold text-white">Devam Et</button>
+                <p id="authSwitchText" class="text-center text-sm text-gray-400">Hesabın yok mu? <a href="#" onclick="toggleAuthMode()" class="text-indigo-400">Kayıt Ol</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 glass px-4 sm:px-6 py-3 sm:py-4 rounded-full flex gap-4 sm:gap-8 z-40 items-center w-[92%] sm:w-auto justify-center">
+        <button onclick="showPage('home')" class="nav-item active p-2 rounded-full transition-all" title="Ana Sayfa"><i data-lucide="home" class="w-5 h-5 sm:w-6 sm:h-6"></i></button>
+        <button onclick="document.getElementById('fileUpload').click()" class="p-2 rounded-full transition-all text-indigo-400 hover:bg-indigo-500/10" title="Kamera"><i data-lucide="camera" class="w-5 h-5 sm:w-6 sm:h-6"></i></button>
+        <button onclick="showPage('closet')" class="nav-item p-2 rounded-full transition-all" title="Gardırop"><i data-lucide="shirt" class="w-5 h-5 sm:w-6 sm:h-6"></i></button>
+        <button onclick="showPage('stylist')" class="p-3 sm:p-4 rounded-full btn-premium -mt-10 sm:-mt-12 shadow-xl shrink-0" title="Stil Danışmanı"><i data-lucide="sparkles" class="text-white w-5 h-5 sm:w-6 sm:h-6"></i></button>
+        <button onclick="showPage('history')" class="nav-item p-2 rounded-full transition-all" title="Geçmiş"><i data-lucide="history" class="w-5 h-5 sm:w-6 sm:h-6"></i></button>
+        <button onclick="logout()" class="p-2 rounded-full transition-all text-red-400" title="Çıkış"><i data-lucide="log-out" class="w-5 h-5 sm:w-6 sm:h-6"></i></button>
+    </nav>
+
+    <!-- App Container -->
+    <main class="max-w-5xl mx-auto px-6 pt-12 pb-32">
+        <header class="flex justify-between items-center mb-12">
+            <div onclick="showPage('home')" class="cursor-pointer group">
+                <h1 class="outfit-font text-4xl font-extrabold text-white tracking-tight group-hover:text-indigo-400 transition-colors">VERAI</h1>
+                <p class="text-gray-400" data-i18n="header.subtitle">Yapay Zeka Stil Danışmanınız</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="glass px-3 py-2 rounded-xl flex items-center gap-2">
+                    <label for="languageSelect" class="text-xs text-gray-400" data-i18n="common.language">Dil</label>
+                    <select id="languageSelect" onchange="changeLanguage(this.value)" class="bg-transparent text-sm text-white outline-none">
+                        <option value="tr" class="text-black">TR</option>
+                        <option value="en" class="text-black">EN</option>
+                    </select>
+                </div>
+                <div class="glass p-3 rounded-2xl flex items-center gap-3 cursor-pointer hover:bg-white/5" onclick="showPage('profile')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center font-bold text-white" id="userInitial">U</div>
+                    <div class="hidden sm:block">
+                        <p class="text-xs text-gray-400" data-i18n="header.welcome">Hoş Geldin,</p>
+                        <p class="text-sm font-semibold text-white truncate max-w-[120px]" id="userDisplayName">Kullanıcı</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Home Page -->
+        <section id="homePage" class="page active">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="glass p-8 rounded-[2rem] flex flex-col justify-between border-l-4 border-indigo-500">
+                    <div>
+                        <h3 class="outfit-font text-2xl font-bold text-white mb-2" data-i18n="home.dailyTitle">Günün Kombini</h3>
+                        <p class="text-gray-400" id="dailyAdvice">Kıyafetlerini ekledikten sonra sana özel öneriler burada görünecek.</p>
+                    </div>
+                    <button onclick="showPage('stylist')" class="btn-premium mt-6 px-6 py-3 rounded-2xl font-bold self-start">Kombin Önerisi Al</button>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div onclick="showPage('closet')" class="glass p-6 rounded-3xl flex flex-col items-center justify-center border-b-2 border-indigo-500/20 cursor-pointer hover:bg-white/5 transition-all">
+                        <p class="text-3xl font-bold text-white mb-1" id="statCloset">0</p>
+                        <p class="text-xs text-gray-400 uppercase tracking-tighter">Dolaptaki Parçalar</p>
+                    </div>
+                    <div onclick="showPage('history')" class="glass p-6 rounded-3xl flex flex-col items-center justify-center border-b-2 border-purple-500/20 cursor-pointer hover:bg-white/5 transition-all">
+                        <p class="text-3xl font-bold text-white mb-1" id="statOutfits">0</p>
+                        <p class="text-xs text-gray-400 uppercase tracking-tighter">Oluşturulan Stiller</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="mb-12">
+                <h3 class="outfit-font text-xl font-bold text-white mb-4" data-i18n="home.quickActions">Hızlı işlemler</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button onclick="document.getElementById('fileUpload').click()" class="glass p-6 rounded-3xl flex items-center gap-4 hover:bg-white/5 transition-all text-left">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 flex items-center justify-center text-indigo-400">
+                            <i data-lucide="camera"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-white" data-i18n="home.uploadPhoto">Fotoğraf yükle</p>
+                            <p class="text-xs text-gray-400" data-i18n="home.uploadPhotoHint">Birden fazla fotoğraf seçebilirsiniz</p>
+                        </div>
+                    </button>
+                    <button onclick="showPage('history')" class="glass p-6 rounded-3xl flex items-center gap-4 hover:bg-white/5 transition-all text-left">
+                        <div class="w-12 h-12 rounded-2xl bg-purple-500/20 flex items-center justify-center text-purple-400">
+                            <i data-lucide="history"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-white" data-i18n="home.history">Geçmişe bak</p>
+                            <p class="text-xs text-gray-400">Eski önerileriniz</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass p-6 sm:p-8 rounded-[2rem]">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+                    <h3 class="outfit-font text-xl font-bold text-white">Bugün yapılacaklar</h3>
+                    <div class="text-xs text-gray-400">Mobil uyumlu mini planlayıcı</div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input id="todoInput" type="text" placeholder="Örn: Akşam için kombin planla" class="flex-1 bg-white/5 border border-white/10 p-3 rounded-xl focus:outline-none focus:border-indigo-500">
+                    <button onclick="addTodo()" class="btn-premium px-5 py-3 rounded-xl font-semibold">Ekle</button>
+                </div>
+                <div id="todoList" class="mt-5 space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- Closet Page -->
+        <section id="closetPage" class="page">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="outfit-font text-3xl font-bold text-white" data-i18n="closet.title">Gardırobum</h2>
+                <div class="flex gap-2">
+                    <button onclick="toggleBulkMode()" class="glass px-4 py-3 rounded-2xl font-bold text-sm border border-white/10" data-i18n="closet.bulkSelect">
+                        Toplu seçim
+                    </button>
+                    <button onclick="document.getElementById('fileUpload').click()" class="btn-premium px-6 py-3 rounded-2xl font-bold flex items-center gap-2" data-i18n="closet.newAdd">
+                        <i data-lucide="plus" class="w-5 h-5"></i> Yeni ekle
+                    </button>
+                </div>
+                <input type="file" id="fileUpload" class="hidden" accept="image/*" multiple onchange="uploadFile(this)">
+            </div>
+
+            <div id="bulkToolbar" class="hidden glass p-4 rounded-2xl mb-4 flex flex-wrap items-center gap-3">
+                <p class="text-sm text-gray-300"><span id="selectedCount">0</span> ürün seçildi</p>
+                <button onclick="selectAllVisibleItems()" class="glass px-3 py-2 rounded-xl text-sm border border-white/10">Tümünü seç</button>
+                <button onclick="clearSelection()" class="glass px-3 py-2 rounded-xl text-sm border border-white/10">Temizle</button>
+                <button onclick="bulkDeleteSelected()" class="px-4 py-2 rounded-xl text-sm bg-red-500/20 border border-red-500/40 text-red-300">Seçilenleri sil</button>
+            </div>
+
+            <p class="text-xs text-gray-400 mb-3" data-i18n="home.uploadPhotoHint">Birden fazla fotoğraf seçebilirsiniz</p>
+            <div id="closetCategoryBar" class="flex gap-2 mb-8 overflow-x-auto pb-2 no-scrollbar">
+                <button type="button" data-closet-filter="all" onclick="setClosetCategory('all')" class="closet-cat-btn glass px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap border border-indigo-500 bg-indigo-500/10" data-i18n="closet.categories.all">Tümü</button>
+                <button type="button" data-closet-filter="top" onclick="setClosetCategory('top')" class="closet-cat-btn glass px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-white/10" data-i18n="closet.categories.top">Üst</button>
+                <button type="button" data-closet-filter="bottom" onclick="setClosetCategory('bottom')" class="closet-cat-btn glass px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-white/10" data-i18n="closet.categories.bottom">Alt</button>
+                <button type="button" data-closet-filter="shoes" onclick="setClosetCategory('shoes')" class="closet-cat-btn glass px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-white/10" data-i18n="closet.categories.shoes">Ayakkabı</button>
+                <button type="button" data-closet-filter="outerwear" onclick="setClosetCategory('outerwear')" class="closet-cat-btn glass px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-white/10" data-i18n="closet.categories.outerwear">Dış giyim</button>
+                <button type="button" data-closet-filter="accessory" onclick="setClosetCategory('accessory')" class="closet-cat-btn glass px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-white/10" data-i18n="closet.categories.accessory">Aksesuar</button>
+                <button type="button" data-closet-filter="dress" onclick="setClosetCategory('dress')" class="closet-cat-btn glass px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-white/10" data-i18n="closet.categories.dress">Elbiseler</button>
+                <button type="button" data-closet-filter="favorites" onclick="setClosetCategory('favorites')" class="closet-cat-btn glass px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-white/10" data-i18n="closet.categories.favorites">Favoriler</button>
+            </div>
+
+            <div id="closetGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                <!-- Closet items loading here -->
+            </div>
+        </section>
+
+        <!-- Stylist Page -->
+        <section id="stylistPage" class="page">
+            <h2 class="outfit-font text-3xl font-bold text-white mb-8 text-center" data-i18n="stylist.title">AI Stil Danışmanı</h2>
+            <div class="max-w-xl mx-auto glass p-8 rounded-[2.5rem]">
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2" data-i18n="stylist.weather">Hava Durumu (°C)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="weatherInput" placeholder="Örn: 22°C güneşli" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl focus:outline-none focus:border-indigo-500">
+                            <button type="button" onclick="fillWeatherAutomatically()" class="glass px-4 rounded-2xl border border-white/10 text-sm whitespace-nowrap" data-i18n="stylist.auto">
+                                Otomatik
+                            </button>
+                        </div>
+                        <p id="weatherStatus" class="text-xs text-gray-400 mt-2"></p>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2" data-i18n="stylist.style">Stil tercihi</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="styleSelect">
+                            <button type="button" data-style-key="chic" onclick="selectStyle('chic')" class="glass p-3 rounded-xl border border-white/5 hover:border-indigo-500 transition-all font-medium" data-i18n="stylist.styleChic">Şık</button>
+                            <button type="button" data-style-key="daily" onclick="selectStyle('daily')" class="glass p-3 rounded-xl border border-white/5 hover:border-indigo-500 transition-all font-medium" data-i18n="stylist.styleDaily">Günlük</button>
+                            <button type="button" data-style-key="sport" onclick="selectStyle('sport')" class="glass p-3 rounded-xl border border-white/5 hover:border-indigo-500 transition-all font-medium" data-i18n="stylist.styleSport">Spor</button>
+                            <button type="button" data-style-key="classic" onclick="selectStyle('classic')" class="glass p-3 rounded-xl border border-white/5 hover:border-indigo-500 transition-all font-medium" data-i18n="stylist.styleClassic">Klasik</button>
+                            <button type="button" data-style-key="formal" onclick="selectStyle('formal')" class="glass p-3 rounded-xl border border-white/5 hover:border-indigo-500 transition-all font-medium sm:col-span-2" data-i18n="stylist.styleFormal">Resmi</button>
+                        </div>
+                    </div>
+                    <button id="favoriteOnlyBtn" onclick="toggleFavoritesOnly()" class="glass p-3 rounded-xl border border-white/10 text-sm font-medium hover:border-amber-400" data-i18n="stylist.favoritesOnly">
+                        Yalnızca favorilerden öner
+                    </button>
+                    <button id="recommendBtn" onclick="getRecommendation()" class="w-full btn-premium p-4 rounded-2xl font-bold text-lg mt-4 flex items-center justify-center gap-2" data-i18n="stylist.recommend">
+                        Analiz Et & Kombin Oluştur <i data-lucide="wand-2" class="w-5 h-5"></i>
+                    </button>
+                    <p id="selectedItemsHint" class="text-xs text-gray-400"></p>
+                </div>
+            </div>
+
+            <!-- Recommendation Result -->
+            <div id="recommendationResult" class="mt-12 hidden">
+                <div class="glass p-8 rounded-[2rem] border-indigo-500/30">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-2 text-indigo-400">
+                            <i data-lucide="check-circle" class="w-5 h-5"></i> Kombin öneriniz hazır
+                        </div>
+                        <button onclick="regenerateRecommendation()" class="glass px-4 py-2 rounded-xl text-sm border border-indigo-500/40 hover:bg-indigo-500/10">
+                            Yeniden oluştur
+                        </button>
+                    </div>
+                    <div id="suggestionContent" class="text-white text-base sm:text-lg leading-relaxed mb-6 space-y-3"></div>
+                    <div id="colorSummary" class="text-xs text-gray-300 mb-6"></div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4" id="suggestedItemsGrid">
+                        <!-- Items AI picked -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- History Page -->
+        <section id="historyPage" class="page">
+            <h2 class="outfit-font text-3xl font-bold text-white mb-8">Kombin Geçmişi</h2>
+            <div id="historyList" class="space-y-4">
+                <!-- History loading -->
+            </div>
+        </section>
+
+        <!-- Profile Page -->
+        <section id="profilePage" class="page">
+            <h2 class="outfit-font text-3xl font-bold text-white mb-8 text-center">Profil Ayarları</h2>
+            <div class="max-w-md mx-auto glass p-8 rounded-[2.5rem]">
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Email Adresi</label>
+                        <input type="email" id="profileEmail" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Yeni Şifre (Boş bırakırsanız değişmez)</label>
+                        <input type="password" id="profilePass" placeholder="••••••••" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <button onclick="updateProfile()" class="w-full btn-premium p-4 rounded-2xl font-bold text-lg mt-4 flex items-center justify-center gap-2">
+                        Değişiklikleri Kaydet <i data-lucide="save" class="w-5 h-5"></i>
+                    </button>
+                    <p class="text-xs text-amber-500/80 text-center"><i data-lucide="alert-circle" class="inline w-3 h-3"></i> Email değiştirilirse tekrar giriş yapmanız gerekecektir.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Item Detail Modal -->
+        <div id="itemModal" onclick="closeItemModal()" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 hidden p-4">
+            <div onclick="event.stopPropagation()" class="glass p-8 rounded-[2.5rem] w-full max-w-2xl overflow-hidden relative">
+                <button onclick="closeItemModal()" class="absolute top-6 right-6 p-2 rounded-full hover:bg-white/10"><i data-lucide="x"></i></button>
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="w-full md:w-1/2">
+                        <img id="modalImg" src="" class="w-full aspect-square object-cover rounded-3xl shadow-2xl">
+                    </div>
+                    <div class="w-full md:w-1/2 flex flex-col justify-center">
+                        <span id="modalCategory" class="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-2"></span>
+                        <h2 id="modalName" class="outfit-font text-3xl font-bold text-white mb-4"></h2>
+                        <div class="space-y-4 mb-8">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-gray-400"><i data-lucide="palette" class="w-4 h-4"></i></div>
+                                <div><p class="text-[10px] text-gray-400 uppercase">Renk</p><p id="modalColor" class="text-sm font-semibold text-white"></p></div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-gray-400"><i data-lucide="layers" class="w-4 h-4"></i></div>
+                                <div><p class="text-[10px] text-gray-400 uppercase">Kumaş</p><p id="modalFabric" class="text-sm font-semibold text-white"></p></div>
+                            </div>
+                        </div>
+                        <div id="modalTags" class="flex flex-wrap gap-2"></div>
+                        <div class="mt-6 pt-4 border-t border-white/10 space-y-3">
+                            <p class="text-xs text-gray-400">Yükleme sonrası AI kalitesini artırmak için düzenleyin</p>
+                            <input id="modalNameInput" type="text" placeholder="Ürün adı" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl focus:outline-none focus:border-indigo-500">
+                            <div class="grid grid-cols-2 gap-3">
+                                <input id="modalCategoryInput" type="text" placeholder="Tür (üst, alt, ayakkabı…)" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl focus:outline-none focus:border-indigo-500">
+                                <input id="modalColorInput" type="text" placeholder="Renk" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <input id="modalFabricInput" type="text" placeholder="Kumaş" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl focus:outline-none focus:border-indigo-500">
+                            <button onclick="saveItemDetails()" class="w-full btn-premium p-3 rounded-xl font-semibold">Bilgileri Kaydet</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script>
+        const API_BASE = "/api";
+        let TOKEN = localStorage.getItem("verai_token");
+        const STYLE_LABELS = {
+            tr: { chic: "Şık", daily: "Günlük", sport: "Spor", classic: "Klasik", formal: "Resmi" },
+            en: { chic: "Chic", daily: "Everyday", sport: "Sporty", classic: "Classic", formal: "Formal" },
+        };
+        let selectedStyleKey = "daily";
+        let currentLanguage = localStorage.getItem("verai_lang") || "tr";
+        let i18nMap = {};
+        let lastRecommendationPayload = null;
+        let closetCache = [];
+        let closetCategoryFilter = "all";
+        let favoriteOnly = false;
+        let currentModalItemId = null;
+        let selectedItemIds = new Set();
+        let bulkMode = false;
+        const TODO_STORAGE_KEY = "verai_todos";
+
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        function t(key, fallback = "") {
+            return i18nMap[key] || fallback || key;
+        }
+
+        async function loadLanguage(lang) {
+            const safeLang = ["tr", "en"].includes(lang) ? lang : "tr";
+            try {
+                const res = await fetch(`/static/i18n/${safeLang}.json`);
+                if (!res.ok) throw new Error("i18n_fetch_failed");
+                i18nMap = await res.json();
+                currentLanguage = safeLang;
+                localStorage.setItem("verai_lang", safeLang);
+                applyTranslations();
+            } catch (e) {
+                i18nMap = {};
+                syncStyleButtons();
+                updateClosetCategoryBarUi();
+            }
+        }
+
+        function getStylePreferenceForApi() {
+            const pack = STYLE_LABELS[currentLanguage] || STYLE_LABELS.tr;
+            return pack[selectedStyleKey] || pack.daily;
+        }
+
+        function filterClosetItems(items) {
+            if (!Array.isArray(items)) return [];
+            return items.filter(item => {
+                if (closetCategoryFilter === "all") return true;
+                if (closetCategoryFilter === "favorites") return !!item.is_favorite;
+                const cat = (item.category || "").toLowerCase();
+                return cat === closetCategoryFilter;
+            });
+        }
+
+        function updateClosetCategoryBarUi() {
+            document.querySelectorAll("[data-closet-filter]").forEach(btn => {
+                const active = btn.getAttribute("data-closet-filter") === closetCategoryFilter;
+                btn.classList.toggle("border-indigo-500", active);
+                btn.classList.toggle("bg-indigo-500/10", active);
+            });
+        }
+
+        function setClosetCategory(filter) {
+            closetCategoryFilter = filter;
+            updateClosetCategoryBarUi();
+            loadCloset();
+        }
+
+        function applyTranslations() {
+            document.documentElement.lang = currentLanguage;
+            const select = document.getElementById("languageSelect");
+            if (select) select.value = currentLanguage;
+
+            document.querySelectorAll("[data-i18n]").forEach((el) => {
+                const key = el.getAttribute("data-i18n");
+                if (!key) return;
+                const icon = el.querySelector("i");
+                const iconHtml = icon ? icon.outerHTML : "";
+                const translated = t(key, el.textContent.trim());
+                if (iconHtml) {
+                    el.innerHTML = `${translated} ${iconHtml}`;
+                } else {
+                    el.textContent = translated;
+                }
+            });
+            lucide.createIcons();
+            syncStyleButtons();
+            updateClosetCategoryBarUi();
+        }
+
+        async function changeLanguage(lang) {
+            await loadLanguage(lang);
+        }
+
+        // Page Navigation
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId + 'Page').classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = Array.from(document.querySelectorAll('.nav-item')).find(btn => btn.title.toLowerCase().includes(pageId === 'home' ? 'ana sayfa' : pageId === 'closet' ? 'gardırop' : 'geçmiş'));
+            if(activeBtn) activeBtn.classList.add('active');
+
+            if(pageId === 'closet') {
+                loadCloset();
+            }
+            if(pageId === 'home') {
+                loadStats();
+                renderTodoList();
+            }
+            if(pageId === 'history') loadHistory();
+            if(pageId === 'profile') loadProfileData();
+            if(pageId === 'stylist') updateSelectionUi();
+        }
+
+        // Auth Logic
+        function checkAuth() {
+            if (!TOKEN) {
+                document.getElementById('authModal').classList.remove('hidden');
+                return false;
+            }
+            fetchUser();
+            return true;
+        }
+
+        let isLoginMode = true;
+
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            const title = document.getElementById('authTitle');
+            const btn = document.getElementById('authBtn');
+            const switchText = document.getElementById('authSwitchText');
+
+            if (isLoginMode) {
+                title.innerText = "Giriş Yap";
+                btn.innerText = "Devam Et";
+                switchText.innerHTML = `Hesabın yok mu? <a href="#" onclick="toggleAuthMode()" class="text-indigo-400">Kayıt Ol</a>`;
+            } else {
+                title.innerText = "Kayıt Ol";
+                btn.innerText = "Hesap Oluştur";
+                switchText.innerHTML = `Zaten hesabın var mı? <a href="#" onclick="toggleAuthMode()" class="text-indigo-400">Giriş Yap</a>`;
+            }
+        }
+
+        async function handleAuth() {
+            if (isLoginMode) {
+                await handleLogin();
+            } else {
+                await handleRegister();
+            }
+        }
+
+        async function handleRegister() {
+            const email = document.getElementById('loginEmail').value;
+            const pass = document.getElementById('loginPass').value;
+
+            if (!email || !pass) {
+                alert("Lütfen tüm alanları doldurun.");
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/user/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password: pass })
+                });
+                
+                let data;
+                try {
+                    data = await res.json();
+                } catch(e) {
+                    data = { detail: "Sunucu hatası oluştu." };
+                }
+
+                if (res.ok) {
+                    alert("Kayıt başarılı! Şimdi giriş yapabilirsiniz.");
+                    toggleAuthMode();
+                } else {
+                    alert("Kayıt hatası: " + (data.detail || "Bir sorun oluştu"));
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Sunucuya bağlanılamadı. Lütfen sunucunun açık olduğundan emin olun.");
+            }
+        }
+
+        async function handleLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const pass = document.getElementById('loginPass').value;
+            
+            const formData = new FormData();
+            formData.append('username', email);
+            formData.append('password', pass);
+
+            try {
+                const res = await fetch(`${API_BASE}/user/token`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                let data;
+                try {
+                    data = await res.json();
+                } catch(e) {
+                    data = { detail: "Sunucu hatası." };
+                }
+
+                if (data.access_token) {
+                    TOKEN = data.access_token;
+                    localStorage.setItem("verai_token", TOKEN);
+                    document.getElementById('authModal').classList.add('hidden');
+                    fetchUser();
+                    showPage('home');
+                } else {
+                    alert("Giriş başarısız: " + (data.detail || "Hata oluştu"));
+                }
+            } catch (e) {
+                alert("Sunucuya bağlanılamadı.");
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem("verai_token");
+            location.reload();
+        }
+
+        async function fetchUser() {
+            if(!TOKEN) return;
+            const res = await fetch(`${API_BASE}/user/me`, {
+                headers: { 'Authorization': `Bearer ${TOKEN}` }
+            });
+            const user = await res.json();
+            if(user.email) {
+                document.getElementById('userDisplayName').innerText = user.email.split('@')[0];
+                document.getElementById('userInitial').innerText = user.email[0].toUpperCase();
+            }
+        }
+
+        // Closet Management
+        async function loadCloset() {
+            const res = await fetch(`${API_BASE}/clothing/`, {
+                headers: { 'Authorization': `Bearer ${TOKEN}` }
+            });
+            const items = await res.json();
+            closetCache = Array.isArray(items) ? items : [];
+            const visible = filterClosetItems(closetCache);
+            const grid = document.getElementById('closetGrid');
+            if (visible.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center text-sm text-gray-400 py-12">Bu kategoride ürün yok veya henüz fotoğraf yüklemediniz.</div>`;
+                updateSelectionUi();
+                lucide.createIcons();
+                return;
+            }
+            grid.innerHTML = visible.map(item => `
+                <div class="glass p-3 rounded-2xl group relative overflow-hidden cursor-pointer ${selectedItemIds.has(item.id) ? 'ring-2 ring-indigo-500' : ''}" onclick="handleCardClick(event, ${item.id}, ${JSON.stringify(item).replace(/"/g, '&quot;')})">
+                    <button onclick="event.stopPropagation(); toggleItemSelection(${item.id})" class="${bulkMode ? '' : 'hidden'} absolute top-3 left-3 z-10 w-7 h-7 rounded-lg border ${selectedItemIds.has(item.id) ? 'bg-indigo-500/60 border-indigo-300' : 'bg-black/40 border-white/30'}"></button>
+                    <button onclick="event.stopPropagation(); toggleFavorite(${item.id})" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-lg border ${item.is_favorite ? 'bg-amber-500/30 border-amber-400' : 'bg-black/40 border-white/30'} flex items-center justify-center">
+                        <i data-lucide="star" class="w-4 h-4 ${item.is_favorite ? 'text-amber-300 fill-amber-300' : 'text-white'}"></i>
+                    </button>
+                    <img src="${item.image_url}" class="w-full h-40 object-cover rounded-xl mb-3">
+                    <h4 class="text-sm font-semibold truncate text-white">${item.name}</h4>
+                    <p class="text-[10px] text-gray-400 uppercase tracking-widest">${item.category}</p>
+                    <button onclick="event.stopPropagation(); deleteItem(${item.id})" class="absolute bottom-3 right-3 bg-red-500/20 p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all">
+                        <i data-lucide="trash-2" class="w-4 h-4 text-red-500"></i>
+                    </button>
+                </div>
+            `).join('');
+            updateSelectionUi();
+            lucide.createIcons();
+        }
+
+        function handleCardClick(event, itemId, item) {
+            if (bulkMode) {
+                event.preventDefault();
+                toggleItemSelection(itemId);
+                return;
+            }
+            openItemModal(item);
+        }
+
+        function toggleBulkMode() {
+            bulkMode = !bulkMode;
+            if (!bulkMode) {
+                selectedItemIds.clear();
+            }
+            loadCloset();
+        }
+
+        function toggleItemSelection(itemId) {
+            if (selectedItemIds.has(itemId)) {
+                selectedItemIds.delete(itemId);
+            } else {
+                selectedItemIds.add(itemId);
+            }
+            loadCloset();
+        }
+
+        function selectAllVisibleItems() {
+            filterClosetItems(closetCache).forEach(item => selectedItemIds.add(item.id));
+            loadCloset();
+        }
+
+        function clearSelection() {
+            selectedItemIds.clear();
+            loadCloset();
+        }
+
+        function updateSelectionUi() {
+            const toolbar = document.getElementById("bulkToolbar");
+            const selectedCount = document.getElementById("selectedCount");
+            const hint = document.getElementById("selectedItemsHint");
+            if (toolbar) toolbar.classList.toggle("hidden", !bulkMode);
+            if (selectedCount) selectedCount.innerText = String(selectedItemIds.size);
+            if (hint) {
+                if (selectedItemIds.size > 0) {
+                    hint.innerText = `${selectedItemIds.size} seçili ürün üzerinden öneri oluşturulacak.`;
+                } else if (favoriteOnly) {
+                    hint.innerText = "Yalnızca favori ürünlerinizden öneri oluşturulacak.";
+                } else {
+                    hint.innerText = "Tüm gardırobunuzdan öneri alınır. İsterseniz ürün seçin veya favori filtresini açın.";
+                }
+            }
+        }
+
+        async function bulkDeleteSelected() {
+            if (selectedItemIds.size === 0) {
+                alert("Önce silinecek ürünleri seçin.");
+                return;
+            }
+            if (!confirm(`${selectedItemIds.size} ürün silinsin mi?`)) return;
+
+            const res = await fetch(`${API_BASE}/clothing/bulk-delete`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ item_ids: Array.from(selectedItemIds) })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert("Toplu silme hatası: " + (data.detail || "Bilinmeyen hata"));
+                return;
+            }
+            selectedItemIds.clear();
+            await loadCloset();
+            await loadStats();
+        }
+
+        async function toggleFavorite(itemId) {
+            const res = await fetch(`${API_BASE}/clothing/${itemId}/favorite`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${TOKEN}` }
+            });
+            if (!res.ok) {
+                let detail = "";
+                try {
+                    const err = await res.json();
+                    detail = err.detail || "";
+                } catch (e) {}
+                alert(`Favori guncellenemedi (${res.status})${detail ? `: ${detail}` : ""}`);
+                return;
+            }
+            await loadCloset();
+            updateSelectionUi();
+        }
+
+        function toggleFavoritesOnly() {
+            favoriteOnly = !favoriteOnly;
+            const btn = document.getElementById("favoriteOnlyBtn");
+            if (btn) {
+                btn.classList.toggle("border-amber-400", favoriteOnly);
+                btn.classList.toggle("bg-amber-500/10", favoriteOnly);
+            }
+            updateSelectionUi();
+        }
+
+        function openItemModal(item) {
+            currentModalItemId = item.id;
+            document.getElementById('modalImg').src = item.image_url;
+            document.getElementById('modalName').innerText = item.name;
+            document.getElementById('modalCategory').innerText = item.category;
+            document.getElementById('modalColor').innerText = item.color || "Bilinmiyor";
+            document.getElementById('modalFabric').innerText = item.fabric || "Bilinmiyor";
+            document.getElementById('modalNameInput').value = item.name || "";
+            document.getElementById('modalCategoryInput').value = item.category || "";
+            document.getElementById('modalColorInput').value = item.color || "";
+            document.getElementById('modalFabricInput').value = item.fabric || "";
+            
+            const tagsDiv = document.getElementById('modalTags');
+            tagsDiv.innerHTML = (item.style_tags || []).map(tag => `
+                <span class="px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-[10px] text-indigo-300 font-bold uppercase">${tag}</span>
+            `).join('');
+            
+            document.getElementById('itemModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeItemModal() {
+            document.getElementById('itemModal').classList.add('hidden');
+            currentModalItemId = null;
+        }
+
+        async function saveItemDetails() {
+            if (!currentModalItemId) return;
+            const name = document.getElementById('modalNameInput').value.trim();
+            const category = document.getElementById('modalCategoryInput').value.trim();
+            const color = document.getElementById('modalColorInput').value.trim();
+            const fabric = document.getElementById('modalFabricInput').value.trim();
+
+            let res = await fetch(`${API_BASE}/clothing/${currentModalItemId}`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name, category, color, fabric })
+            });
+            if (res.status === 405) {
+                // Fallback for restrictive environments/proxies.
+                res = await fetch(`${API_BASE}/clothing/${currentModalItemId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${TOKEN}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name, category, color, fabric })
+                });
+            }
+            const data = await res.json();
+            if (!res.ok) {
+                alert("Kayıt başarısız: " + (data.detail || "Bilinmeyen hata"));
+                return;
+            }
+            document.getElementById('modalName').innerText = data.name;
+            document.getElementById('modalCategory').innerText = data.category;
+            document.getElementById('modalColor').innerText = data.color || "Bilinmiyor";
+            document.getElementById('modalFabric').innerText = data.fabric || "Bilinmiyor";
+            await loadCloset();
+            alert("Urun bilgileri guncellendi.");
+        }
+
+        function escapeHtml(value) {
+            return String(value || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function stripTechnicalIdsFromContent(content) {
+            if (!content) return content;
+            return content
+                .split(/\n/)
+                .filter(line => {
+                    const t = line.trim();
+                    if (/^[-•]?\s*(ID|Id)\s*[:：]?\s*\d+/i.test(t)) return false;
+                    if (/^\s*\d+\s*[:.)]\s*[^\n]*\bID\b/i.test(t)) return false;
+                    if (/\b(dahili|internal)\s*referans\b/i.test(t)) return false;
+                    return true;
+                })
+                .join("\n");
+        }
+
+        function formatSuggestionContent(content) {
+            content = stripTechnicalIdsFromContent(content || "");
+            if (!content) return "<p class='text-gray-300'>Öneri metni oluşturulamadı.</p>";
+            const lines = content
+                .split(/\n+/)
+                .map(line => line.trim())
+                .filter(Boolean);
+
+            return lines
+                .map(line => {
+                    const cleaned = line.replace(/\*\*/g, "").trim();
+                    const isBullet = cleaned.startsWith("•") || cleaned.startsWith("-");
+                    const bulletContent = cleaned.replace(/^[-•]\s*/, "");
+                    const isTitleLine =
+                        /secilen parcalar|moda onerisi|oneri|kombin/i.test(cleaned) &&
+                        cleaned.length < 80;
+
+                    if (isBullet) {
+                        const inner = escapeHtml(bulletContent);
+                        if (/^[^:]{2,40}:/.test(bulletContent)) {
+                            const parts = bulletContent.split(":");
+                            const left = escapeHtml(parts.shift());
+                            const right = escapeHtml(parts.join(":").trim());
+                            return `<p class="text-gray-100"><span class="text-indigo-300 mr-2">•</span><span class="text-yellow-300 font-semibold">${left}:</span> ${right}</p>`;
+                        }
+                        return `<p class="text-gray-100"><span class="text-indigo-300 mr-2">•</span>${inner}</p>`;
+                    }
+
+                    if (isTitleLine) {
+                        return `<p class="text-yellow-300 font-semibold">${escapeHtml(cleaned)}</p>`;
+                    }
+
+                    return `<p class="text-gray-100">${escapeHtml(cleaned)}</p>`;
+                })
+                .join("");
+        }
+
+        function renderReferencedItems(items) {
+            const grid = document.getElementById('suggestedItemsGrid');
+            if (!Array.isArray(items) || items.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-sm text-gray-400">Bu filtreye uygun ürün yok.</div>`;
+                return;
+            }
+
+            const closetById = new Map((closetCache || []).map(item => [Number(item.id), item]));
+            const normalizedItems = items.map((item, idx) => {
+                if (!item || typeof item !== "object") return null;
+                const mapped = closetById.get(Number(item.id)) || {};
+                const merged = { ...mapped, ...item };
+                const safeName = merged.name || `Ürün ${idx + 1}`;
+                const safeCategory = merged.category || "Kategori Yok";
+                const safeColor = merged.color || "Bilinmiyor";
+                const safeImage =
+                    merged.image_url ||
+                    `https://placehold.co/800x1000/0f172a/e2e8f0?text=${encodeURIComponent(safeName)}`;
+                return {
+                    ...merged,
+                    name: safeName,
+                    category: safeCategory,
+                    color: safeColor,
+                    image_url: safeImage,
+                };
+            }).filter(Boolean);
+
+            if (normalizedItems.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-sm text-amber-300">Önerilen parçalar eşleştirilemedi. Lütfen «Yeniden oluştur» deneyin.</div>`;
+                return;
+            }
+
+            grid.innerHTML = normalizedItems.map(item => `
+                <div class="glass p-3 rounded-2xl border border-white/10">
+                    <img src="${item.image_url}" class="w-full h-28 object-cover rounded-xl mb-2" alt="${escapeHtml(item.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://placehold.co/800x1000/0f172a/e2e8f0?text=G%C3%B6rsel+y%C3%BCklenemedi';">
+                    <p class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</p>
+                    <p class="text-[11px] text-gray-400">${escapeHtml(item.category)} • ${escapeHtml(item.color || "Bilinmiyor")}</p>
+                </div>
+            `).join("");
+        }
+
+        function buildColorSummary(items) {
+            const summaryEl = document.getElementById('colorSummary');
+            if (!Array.isArray(items) || items.length === 0) {
+                summaryEl.innerText = "";
+                return;
+            }
+            const counts = {};
+            items.forEach(item => {
+                const color = (item.color || "Bilinmiyor").trim();
+                counts[color] = (counts[color] || 0) + 1;
+            });
+            const colorText = Object.entries(counts)
+                .map(([color, count]) => `${color}${count > 1 ? ` x${count}` : ""}`)
+                .join(", ");
+            summaryEl.innerText = `Renk dağılımı: ${colorText}`;
+        }
+
+        async function resolveReferencedItems(data) {
+            const backendItems = Array.isArray(data?.referenced_items) ? data.referenced_items : [];
+            if (backendItems.length > 0) return backendItems;
+
+            if (!Array.isArray(closetCache) || closetCache.length === 0) {
+                const res = await fetch(`${API_BASE}/clothing/`, {
+                    headers: { 'Authorization': `Bearer ${TOKEN}` }
+                });
+                const items = await res.json();
+                closetCache = Array.isArray(items) ? items : [];
+            }
+
+            const ids = Array.isArray(data?.suggested_item_ids) ? data.suggested_item_ids : [];
+            const normalizedIds = ids.map(id => Number(id)).filter(Number.isFinite);
+            const mapped = closetCache.filter(item => normalizedIds.includes(Number(item.id)));
+            if (mapped.length > 0) return mapped;
+
+            // Last-resort fallback: first usable closet items only.
+            return closetCache.filter(item => item && item.image_url).slice(0, 5);
+        }
+
+        function weatherCodeToText(code) {
+            if (code === 0) return "Açık";
+            if ([1, 2, 3].includes(code)) return "Parçalı bulutlu";
+            if ([45, 48].includes(code)) return "Sisli";
+            if ([51, 53, 55, 56, 57].includes(code)) return "Çisenti";
+            if ([61, 63, 65, 66, 67].includes(code)) return "Yağmurlu";
+            if ([71, 73, 75, 77].includes(code)) return "Karlı";
+            if ([80, 81, 82].includes(code)) return "Sağanak";
+            if ([95, 96, 99].includes(code)) return "Fırtınalı";
+            return "Bilinmiyor";
+        }
+
+        async function fillWeatherAutomatically() {
+            const statusEl = document.getElementById("weatherStatus");
+            const inputEl = document.getElementById("weatherInput");
+            statusEl.innerText = "Konum alınıyor...";
+
+            if (!navigator.geolocation) {
+                statusEl.innerText = "Bu cihazda konum desteği yok.";
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    try {
+                        statusEl.innerText = "Hava durumu çekiliyor...";
+                        const lat = pos.coords.latitude;
+                        const lon = pos.coords.longitude;
+                        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`;
+                        const res = await fetch(url);
+                        const data = await res.json();
+                        const temp = data?.current?.temperature_2m;
+                        const code = data?.current?.weather_code;
+                        if (typeof temp !== "number") throw new Error("invalid_weather_data");
+                        inputEl.value = `${Math.round(temp)}°C ${weatherCodeToText(code)}`;
+                        statusEl.innerText = "Hava durumu otomatik dolduruldu.";
+                    } catch (e) {
+                        statusEl.innerText = "Hava durumu alınamadı, elle yazabilirsiniz.";
+                    }
+                },
+                () => {
+                    statusEl.innerText = "Konum izni verilmedi. Elle girebilirsiniz.";
+                },
+                { enableHighAccuracy: false, timeout: 10000 }
+            );
+        }
+
+        async function uploadFile(input) {
+            const files = Array.from(input.files || []);
+            if(files.length === 0) return;
+
+            const formData = new FormData();
+            const endpoint = files.length > 1 ? `${API_BASE}/clothing/upload/multiple` : `${API_BASE}/clothing/upload`;
+            if (files.length > 1) {
+                files.forEach(file => formData.append('files', file));
+            } else {
+                formData.append('file', files[0]);
+            }
+
+            // Show loading state
+            const uploadBtn = document.querySelector('button[onclick*="fileUpload"]');
+            const originalHtml = uploadBtn.innerHTML;
+            uploadBtn.innerHTML = `<i class="animate-spin" data-lucide="loader-2"></i> ${files.length} fotoğraf analiz ediliyor…`;
+            lucide.createIcons();
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${TOKEN}` },
+                    body: formData
+                });
+                const data = await res.json();
+                if(res.ok) {
+                    await loadCloset();
+                    await loadStats();
+                    if (files.length === 1 && data?.id) {
+                        openItemModal(data);
+                    } else if (files.length > 1 && data?.items?.length) {
+                        openItemModal(data.items[0]);
+                    }
+                } else {
+                    alert("Yükleme hatası: " + (data.detail || "Bilinmeyen hata"));
+                }
+            } finally {
+                uploadBtn.innerHTML = originalHtml;
+                lucide.createIcons();
+                input.value = "";
+            }
+        }
+
+        async function deleteItem(id) {
+             if(!confirm("Bu kıyafeti silmek istediğine emin misin?")) return;
+             await fetch(`${API_BASE}/clothing/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${TOKEN}` }
+            });
+            selectedItemIds.delete(id);
+            loadCloset();
+        }
+
+        // Stylist Logic
+        function syncStyleButtons() {
+            document.querySelectorAll("#styleSelect button[data-style-key]").forEach(b => {
+                const match = b.getAttribute("data-style-key") === selectedStyleKey;
+                b.classList.toggle("border-indigo-500", match);
+                b.classList.toggle("bg-indigo-500/10", match);
+            });
+        }
+
+        function selectStyle(key) {
+            selectedStyleKey = key;
+            syncStyleButtons();
+        }
+
+        async function getRecommendation(forceRegenerate = false) {
+            const weather = document.getElementById('weatherInput').value;
+            if(!weather) { alert("Lütfen hava durumunu belirtin"); return; }
+            lastRecommendationPayload = {
+                weather,
+                styleKey: selectedStyleKey,
+                favoriteOnly,
+                language: currentLanguage,
+            };
+
+            const btn = document.getElementById('recommendBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="animate-spin" data-lucide="loader-2"></i> Stilistiniz düşünüyor...`;
+            lucide.createIcons();
+
+            try {
+                const res = await fetch(`${API_BASE}/stylist/recommend`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${TOKEN}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        weather,
+                        style: getStylePreferenceForApi(),
+                        regenerate: forceRegenerate,
+                        item_ids: Array.from(selectedItemIds),
+                        favorite_only: favoriteOnly,
+                        language: currentLanguage
+                    })
+                });
+                const data = await res.json();
+                
+                if(res.ok) {
+                    const resolvedReferencedItems = await resolveReferencedItems(data);
+                    document.getElementById('suggestionContent').innerHTML = formatSuggestionContent(data.content);
+                    renderReferencedItems(resolvedReferencedItems);
+                    buildColorSummary(resolvedReferencedItems);
+                    document.getElementById('recommendationResult').classList.remove('hidden');
+                    document.getElementById('recommendationResult').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    alert("Hata: " + (data.detail || "Öneri oluşturulamadı"));
+                }
+            } catch(e) {
+                alert("Öneri alınırken bir hata oluştu");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `${t("stylist.recommend", "Analiz Et & Kombin Oluştur")} <i data-lucide="wand-2" class="w-5 h-5"></i>`;
+                lucide.createIcons();
+            }
+        }
+
+        function regenerateRecommendation() {
+            if (!lastRecommendationPayload) {
+                alert("Önce bir kombin önerisi oluşturun.");
+                return;
+            }
+            document.getElementById('weatherInput').value = lastRecommendationPayload.weather;
+            selectedStyleKey = lastRecommendationPayload.styleKey || "daily";
+            syncStyleButtons();
+            favoriteOnly = !!lastRecommendationPayload.favoriteOnly;
+            if (lastRecommendationPayload.language) {
+                currentLanguage = lastRecommendationPayload.language;
+            }
+            const favoriteBtn = document.getElementById("favoriteOnlyBtn");
+            if (favoriteBtn) {
+                favoriteBtn.classList.toggle("border-amber-400", favoriteOnly);
+                favoriteBtn.classList.toggle("bg-amber-500/10", favoriteOnly);
+            }
+            getRecommendation(true);
+        }
+
+        // History
+        async function loadHistory() {
+            const res = await fetch(`${API_BASE}/stylist/history`, {
+                headers: { 'Authorization': `Bearer ${TOKEN}` }
+            });
+            const list = await res.json();
+            const grid = document.getElementById('historyList');
+            grid.innerHTML = list.map(item => `
+                <div class="glass p-6 rounded-3xl">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <span class="text-xs text-indigo-400 font-bold uppercase tracking-widest">${item.style_preference}</span>
+                            <h4 class="text-white font-bold">${item.weather_info}</h4>
+                        </div>
+                        <span class="text-xs text-gray-500">${new Date(item.created_at).toLocaleDateString('tr-TR')}</span>
+                    </div>
+                    <p class="text-sm text-gray-400 line-clamp-2">${escapeHtml(item.content)}</p>
+                </div>
+            `).join('');
+        }
+
+        async function loadStats() {
+            if(!TOKEN) return;
+             const resCloset = await fetch(`${API_BASE}/clothing/`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+             const clothes = await resCloset.json();
+             document.getElementById('statCloset').innerText = clothes.length;
+
+             const resHistory = await fetch(`${API_BASE}/stylist/history`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+             const history = await resHistory.json();
+             document.getElementById('statOutfits').innerText = history.length;
+        }
+
+        async function loadProfileData() {
+            const res = await fetch(`${API_BASE}/user/me`, {
+                headers: { 'Authorization': `Bearer ${TOKEN}` }
+            });
+            const user = await res.json();
+            if(user.email) {
+                document.getElementById('profileEmail').value = user.email;
+            }
+        }
+
+        async function updateProfile() {
+            const email = document.getElementById('profileEmail').value;
+            const password = document.getElementById('profilePass').value;
+            
+            const body = { email };
+            if(password) body.password = password;
+
+            try {
+                const res = await fetch(`${API_BASE}/user/update`, {
+                    method: 'PUT',
+                    headers: { 
+                        'Authorization': `Bearer ${TOKEN}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if(res.ok) {
+                    alert("Profil başarıyla güncellendi!");
+                    if(password || email !== localStorage.getItem("verai_email")) {
+                        logout();
+                    } else {
+                        fetchUser();
+                        showPage('home');
+                    }
+                } else {
+                    alert("Hata: " + (data.detail || "Profil güncellenemedi"));
+                }
+            } catch(e) {
+                alert("Güncelleme sırasında bir hata oluştu");
+            }
+        }
+
+        function getTodos() {
+            try {
+                return JSON.parse(localStorage.getItem(TODO_STORAGE_KEY) || "[]");
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveTodos(todos) {
+            localStorage.setItem(TODO_STORAGE_KEY, JSON.stringify(todos));
+        }
+
+        function renderTodoList() {
+            const listEl = document.getElementById("todoList");
+            if (!listEl) return;
+            const todos = getTodos();
+            if (todos.length === 0) {
+                listEl.innerHTML = `<p class="text-sm text-gray-400">Henüz görev eklenmedi.</p>`;
+                return;
+            }
+            listEl.innerHTML = todos.map(todo => `
+                <div class="glass p-3 rounded-xl flex items-center gap-3">
+                    <button onclick="toggleTodo('${todo.id}')" class="w-6 h-6 rounded-lg border ${todo.done ? 'bg-emerald-500/30 border-emerald-400' : 'border-white/20'} flex items-center justify-center">
+                        ${todo.done ? '<i data-lucide="check" class="w-4 h-4 text-emerald-300"></i>' : ''}
+                    </button>
+                    <p class="flex-1 text-sm ${todo.done ? 'text-gray-500 line-through' : 'text-white'}">${escapeHtml(todo.text)}</p>
+                    <button onclick="deleteTodo('${todo.id}')" class="p-2 rounded-lg hover:bg-red-500/20 text-red-300">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join("");
+            lucide.createIcons();
+        }
+
+        function addTodo() {
+            const input = document.getElementById("todoInput");
+            const text = (input.value || "").trim();
+            if (!text) return;
+            const todos = getTodos();
+            todos.unshift({ id: String(Date.now()), text, done: false });
+            saveTodos(todos);
+            input.value = "";
+            renderTodoList();
+        }
+
+        function toggleTodo(id) {
+            const todos = getTodos().map(todo =>
+                todo.id === id ? { ...todo, done: !todo.done } : todo
+            );
+            saveTodos(todos);
+            renderTodoList();
+        }
+
+        function deleteTodo(id) {
+            const todos = getTodos().filter(todo => todo.id !== id);
+            saveTodos(todos);
+            renderTodoList();
+        }
+
+        // Initial Load
+        loadLanguage(currentLanguage).finally(() => {
+            syncStyleButtons();
+            updateClosetCategoryBarUi();
+        });
+        renderTodoList();
+        updateSelectionUi();
+        if(checkAuth()) {
+            loadStats();
+        }
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed', err));
+            });
+        }
+
+    </script>
+</body>
+</html>

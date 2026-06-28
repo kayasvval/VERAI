@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.log
+
+# Virtual Environment
+venv/
+
+# Environment variables
+.env
+
+# Database
+*.db
+
+# Uploaded files
+uploads/
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+
+# Python cache
+.pytest_cache/

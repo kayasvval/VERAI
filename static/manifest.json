@@ -1,0 +1,20 @@
+{
+  "name": "VERAI Premium",
+  "short_name": "VERAI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1a2e",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3050/3050225.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3050/3050225.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
